@@ -166,6 +166,10 @@ let score = 0;
 
 // Power-Up Settings & States
 let powerUpsEnabled = true;
+// Manual game-speed presets. 1x is the original speed.
+const speedOptions = [0.5, 0.75, 1, 1.25, 1.5, 2];
+let speedIndex = 2;
+let gameSpeed = speedOptions[speedIndex];
 let activePowerUp = null; // 'shrink', 'invert', 'heavy', 'speed'
 let powerUpTimer = 0;
 
@@ -652,8 +656,9 @@ function drawUI() {
 
     drawButton('PLAY GAME', 230, '#22c55e');
     drawButton(powerUpsEnabled ? 'POWER-UPS: ON' : 'POWER-UPS: OFF', 290, powerUpsEnabled ? '#0284c7' : '#64748b');
-    drawButton('LEADERBOARD', 350, '#2563eb');
-    drawButton('POWER-UPS GUIDE', 410, '#a855f7');
+    drawButton('GAME SPEED: ' + gameSpeed.toFixed(2).replace(/0+$/, '').replace(/\.$/, '') + 'x  [CHANGE]', 350, '#0f766e');
+    drawButton('LEADERBOARD', 410, '#2563eb');
+    drawButton('POWER-UPS GUIDE', 470, '#a855f7');
 
   } else if (gameState === STATE_PLAYING) {
     ctx.fillStyle = '#ffffff';
@@ -774,8 +779,13 @@ function handleCanvasClick(e) {
   if (gameState === STATE_MENU) {
     if (clickY >= 210 && clickY <= 252) { playSound('click'); resetGame(); }
     else if (clickY >= 270 && clickY <= 312) { playSound('click'); powerUpsEnabled = !powerUpsEnabled; }
-    else if (clickY >= 330 && clickY <= 372) { playSound('click'); gameState = STATE_LEADERBOARD; }
-    else if (clickY >= 390 && clickY <= 432) { playSound('click'); gameState = STATE_POWERUPS_INFO; }
+    else if (clickY >= 330 && clickY <= 372) {
+      playSound('click');
+      speedIndex = (speedIndex + 1) % speedOptions.length;
+      gameSpeed = speedOptions[speedIndex];
+    }
+    else if (clickY >= 390 && clickY <= 432) { playSound('click'); gameState = STATE_LEADERBOARD; }
+    else if (clickY >= 450 && clickY <= 492) { playSound('click'); gameState = STATE_POWERUPS_INFO; }
   } else if (gameState === STATE_LEADERBOARD) {
     if (clickY >= 440 && clickY <= 482) { playSound('click'); gameState = STATE_MENU; }
   } else if (gameState === STATE_POWERUPS_INFO) {
@@ -810,7 +820,9 @@ function loop(timestamp) {
   if (previousFrameTime === 0) previousFrameTime = timestamp;
   const elapsed = Math.min(timestamp - previousFrameTime, MAX_FRAME_DELTA_MS);
   previousFrameTime = timestamp;
-  simulationAccumulator += elapsed;
+  // The selected multiplier changes gameplay speed without changing the
+  // fixed 60 Hz physics step, so behavior remains consistent across devices.
+  simulationAccumulator += elapsed * gameSpeed;
 
   // Advance gameplay in fixed-size steps. A slower device may render fewer
   // frames, but bird physics, pipe speed, power-up timers and scoring stay
