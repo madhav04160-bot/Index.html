@@ -799,28 +799,47 @@ window.addEventListener('keydown', e => {
   } 
 });
 
-function loop() {
-  frames++;
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+// Fixed 60 Hz game simulation: gameplay speed is independent of
+// monitor refresh rate (60/120/144 Hz) and device frame rate.
+const FIXED_STEP_MS = 1000 / 60;
+const MAX_FRAME_DELTA_MS = 100;
+let previousFrameTime = 0;
+let simulationAccumulator = 0;
 
-  environment.draw();
+function loop(timestamp) {
+  if (previousFrameTime === 0) previousFrameTime = timestamp;
+  const elapsed = Math.min(timestamp - previousFrameTime, MAX_FRAME_DELTA_MS);
+  previousFrameTime = timestamp;
+  simulationAccumulator += elapsed;
 
-  pipes.update();
-  pipes.draw();
+  // Advance gameplay in fixed-size steps. A slower device may render fewer
+  // frames, but bird physics, pipe speed, power-up timers and scoring stay
+  // tied to the same 60 updates per second.
+  while (simulationAccumulator >= FIXED_STEP_MS) {
+    frames++;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  updatePowerUps();
-  
-  bird.update();
-  bird.draw();
+    environment.draw();
 
-  updateParticles();
-  drawUI();
+    pipes.update();
+    pipes.draw();
+
+    updatePowerUps();
+
+    bird.update();
+    bird.draw();
+
+    updateParticles();
+    drawUI();
+
+    simulationAccumulator -= FIXED_STEP_MS;
+  }
 
   requestAnimationFrame(loop);
 }
 
 // Start Game Engine
-loop();
+requestAnimationFrame(loop);
 </script>
 </body>
 </html>
